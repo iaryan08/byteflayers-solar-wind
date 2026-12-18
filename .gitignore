@@ -1,0 +1,27 @@
+# AI / editor / local tooling
+.claude/
+
+# Cloudflare Wrangler
+.wrangler/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+ENV/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+
+# Environment & secrets
+.env
+.env.*
+
+# OS / thumbnails
+.DS_Store
+Thumbs.db
+desktop.ini

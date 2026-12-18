@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- Local test page for the Solar wind anomaly explorer. It stands in for the dashboard runtime
+     (dash.data, dash.draw, dash.calc) so the real page and scripts in dashboard/ can be run against
+     the CSVs in dashboard/data. Serve the project folder (python tools/dev_server.py) and open
+     http://localhost:8765/tools/dashboard_harness.html -->
+<html><head><meta charset="utf-8"><title>Dashboard harness</title>
+<style>
+  :root { --color-fg:#1f1e1d; --color-fg-muted:#6b6966; --color-bg:#f5f4ef; --color-panel:#fff; --color-border-line:#e3e1da;
+    --color-ok:#2e7d32; --color-warn:#b26a00; --color-bad:#c62828;
+    --font-anthropic-sans: system-ui, sans-serif; --font-anthropic-serif: Georgia, serif;
+    --cds-font-size-caption:12px; --cds-font-size-body:14px; --cds-font-size-heading:16px; --cds-font-size-title:28px; --cds-font-weight-medium:600;
+    --cds-gap-xs:4px; --cds-gap-sm:8px; --cds-gap-md:12px; --cds-gap-lg:20px; --cds-gap-xl:28px;
+    --cds-pad-xs:4px; --cds-pad-sm:6px; --cds-pad-md:10px; --cds-pad-lg:16px; --cds-pad-xl:24px; --cds-radius:8px;
+    --cds-chart-muted:#b9b6ad; --cds-chart-grid:#e9e7e1; --cds-chart-axis:#bdbab2; --cds-chart-reference:#8c8a85; --cds-text-secondary:#6b6966;
+    --cds-surface-popover:#fff; --cds-border:#ddd; --cds-shadow-popover:0 4px 14px rgba(0,0,0,.12);
+    --c1:#3b6fd8; --c2:#d9822b; --c3:#8a5cc7; --c4:#2a9d8f; --c5:#c94f6d; --c6:#7a8b3c; }
+  body { margin:0; background:var(--color-bg); font-family:system-ui, sans-serif; font-size:14px; }
+  #dash-root { padding:20px; }
+  .dash-skeleton { background:#eee; color:transparent !important; }
+  .dash-select { font:inherit; padding:4px 8px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+</head><body><div id="dash-root"></div>
+<script>
+(async function () {
+  window.__errs = [];
+  window.addEventListener('error', (e) => window.__errs.push(String(e.message) + ' @' + e.filename + ':' + e.lineno));
+  const sets = {}, calcs = {}, draws = {};
+  const csvs = ['hourly', 'intervals', 'icme', 'methods', 'sweep', 'storms'];
+  csvs.forEach((id) => (sets[id] = { status: 'loading', data: [] }));
+  const rowsOf = (id) => (sets[id] ? sets[id].data : calcs[id] && calcs[id].value) || [];
+  function visible(el) { return !el.closest('[hidden]'); }
+  function run(name) {
+    const spec = draws[name];
+    if (!spec) return;
+    document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
+      if (!visible(el)) return;
+      try {
+        if (typeof spec === 'function') spec(el);
+        else {
+          if (!el.__made) { el.replaceChildren(); el.__made = spec.mount ? spec.mount(el) : null; }
+          spec.update && spec.update(el, el.__made);
+        }
+      } catch (err) { window.__errs.push(`draw ${name}: ${err.message}\n${err.stack}`); }
+    });
+  }
+  const runAll = () => Object.keys(draws).forEach(run);
+  window.dash = {
+    colors: ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'],
+    data(id) {
+      if (sets[id]) return { status: sets[id].status, data: sets[id].data, columns: sets[id].columns };
+      const c = calcs[id];
+      if (!c) return { status: 'missing', data: [] };
+      return c.value === undefined ? { status: 'loading', data: null } : { status: 'ok', data: c.value };
+    },
+    calc(id, spec) { calcs[id] = { spec }; },
+    loader() {},
+    onData(fn) { fn(); },
+    draw(name, spec) { if (spec) draws[name] = spec; else run(name); },
+    setLink(h) { history.replaceState(null, '', '#' + h); },
+    params: () => ({}), setParams() {}, resetParams() {}, refresh() {},
+  };
+  const root = document.getElementById('dash-root');
+  const html = await (await fetch('../dashboard/index.html')).text();
+  root.innerHTML = html.replace(/<script src="[^"]+"><\/script>/g, '');
+  for (const f of ['core.js', 'explorer.js', 'panels.js']) {
+    await new Promise((res) => { const s = document.createElement('script'); s.src = '../dashboard/' + f; s.onload = res; s.onerror = res; document.body.append(s); });
+  }
+  runAll();
+  await Promise.all(csvs.map(async (id) => {
+    const text = await (await fetch(`../dashboard/data/${id}.csv`)).text();
+    const rows = d3.csvParse(text, (r) => { for (const k in r) if (r[k] === '') r[k] = null; return r; });
+    sets[id] = { status: 'ok', data: rows, columns: rows.columns };
+  }));
+  for (const [id, c] of Object.entries(calcs)) {
+    try { c.value = c.spec.fn(...c.spec.inputs.map(rowsOf)); } catch (err) { window.__errs.push(`calc ${id}: ${err.message}`); }
+  }
+  runAll();
+  new MutationObserver(runAll).observe(root, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+  let w = root.clientWidth;
+  new ResizeObserver(() => { if (root.clientWidth !== w) { w = root.clientWidth; runAll(); } }).observe(root);
+  window.__calcs = Object.fromEntries(Object.entries(calcs).map(([k, c]) => [k, c.value]));
+  window.__ready = true;
+})();
+</script></body></html>

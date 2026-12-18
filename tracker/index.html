@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solar wind project tracker</title>
+<meta name="claude:search" content="A progress tracker for a 100-hour research project on detecting unusual solar wind conditions with statistical and machine learning methods. It lists every phase, task and final deliverable with a done, in-progress or to-do status, and shows overall progress as a bar of project hours. Dark space-toned page with solar orange highlights, like a mission checklist or project plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0d1a;--panel:#141831;--ink:#eef0ff;--mute:#9aa0c3;--sun:#ff8a1f;--done:#ffc857;--line:#262b4d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:700}
+h2{font-size:clamp(22px,3vw,30px);font-weight:500;margin-bottom:16px}
+.hero{background:radial-gradient(120% 140% at 100% 0%,#ff8a1f 0%,#c2410c 18%,#2a1240 45%,#0b0d1a 75%)}
+.sub{color:#d6d9f2;max-width:62ch;margin:12px 0 28px}
+.big{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:flex-end;margin-bottom:18px}
+.num{font-family:"Space Grotesk",sans-serif;font-size:clamp(56px,10vw,112px);font-weight:700;line-height:.9}
+.num small{font-size:.35em;color:var(--mute);font-weight:500}
+.lbl{color:var(--mute);font-size:14px}
+.stat b{display:block;font-family:"Space Grotesk",sans-serif;font-size:28px}
+.bar{display:flex;height:64px;border-radius:10px;overflow:hidden;background:#1b2042;border:1px solid var(--line)}
+.seg{position:relative;border-right:2px solid var(--bg);display:flex;align-items:flex-end;padding:6px 8px;font-size:13px;color:#fff;overflow:hidden;white-space:nowrap}
+.seg i{position:absolute;inset:0 auto 0 0;background:var(--sun);z-index:0}
+.seg span{position:relative;z-index:1;text-overflow:ellipsis;overflow:hidden}
+.seg.done i{background:var(--done)}.seg.done span{color:#1a1200}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:var(--mute)}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.ph{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.ph h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 4px;display:flex;justify-content:space-between;gap:12px}
+.ph h3 em{font-style:normal;color:var(--mute);font-weight:400;font-size:14px;white-space:nowrap}
+ul{list-style:none;margin:10px 0 0;padding:0}
+li{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+li::before{content:"";width:16px;height:16px;margin-top:3px;border-radius:50%;border:2px solid #4a5185}
+li.done::before{background:var(--done);border-color:var(--done)}
+li.prog::before{border-color:var(--sun);background:conic-gradient(var(--sun) 50%,transparent 0)}
+li.done{color:var(--mute)}
+li small{display:block;color:var(--mute);font-size:13px}
+.pill{font-size:13px;padding:2px 10px;border-radius:99px;background:#232850;color:var(--mute);white-space:nowrap}
+.pill.done{background:var(--done);color:#1a1200}.pill.prog{background:var(--sun);color:#1a0a00}
+.del{background:#10132a}
+.foot{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <h1>Solar wind anomaly detection</h1>
+  <p class="sub">100-hour research project: flag unusual solar wind intervals with statistical and machine learning methods, trace them to ICMEs, HSS/SIRs and shocks, and test which ones disturbed Earth's magnetosphere (Dst).</p>
+  <div class="big">
+    <div><div class="num" id="pct">0<small>%</small></div><div class="lbl">of planned hours complete</div></div>
+    <div class="stat"><b id="tasks">0 / 0</b><span class="lbl">tasks done</span></div>
+    <div class="stat"><b id="dels">0 / 0</b><span class="lbl">deliverables done</span></div>
+    <div class="stat"><b id="now">–</b><span class="lbl">current phase</span></div>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="key"><span style="--c:var(--done)">Done</span><span style="--c:var(--sun)">In progress</span><span style="--c:#1b2042">To do</span><span>Segment width = planned hours</span></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>Plan by phase</h2>
+  <div class="phases" id="phases"></div>
+</div></section>
+
+<section class="band del"><div class="wrap">
+  <h2>Final deliverables</h2>
+  <div class="phases" id="deliv"></div>
+  <p class="foot" id="upd"></p>
+</div></section>
+
+<script>
+{
+// status: d = done, p = in progress, t = to do
+const updated = "15 Dec 2026";
+const phases = [
+  {n:"Solar wind and space weather background", h:10, t:[
+    ["Read up on solar wind, IMF, CMEs/ICMEs, HSSs, SIRs/CIRs and shocks","t"],
+    ["Note typical vs disturbed values of V, Np, Tp, |B|, Bz (EDA percentile table)","d"]]},
+  {n:"Data acquisition and preprocessing", h:15, t:[
+    ["Choose period and resolution (hourly OMNI, 2023–2025, 26,304 h)","d"],
+    ["Download OMNI2 hourly V, Np, Tp, |B|, B (AMDA mirror; NASA GSFC unreachable)","d"],
+    ["Convert Bz GSE → GSM; validated vs ACE (r 0.91 vs 0.83 raw GSE)","d"],
+    ["Download Dst from WDC Kyoto (provisional, all 36 months)","d"],
+    ["Replace fill values, range checks, interpolate gaps ≤ 3 h (98% hours complete)","d"],
+    ["Save processed dataset (data/processed/solar_wind_hourly.csv)","d"]]},
+  {n:"Exploratory data analysis", h:15, t:[
+    ["Summary statistics and distributions per parameter","d"],
+    ["Time-series plots and data coverage","d"],
+    ["Correlations between parameters and with Dst (best V·Bs lag 2 h)","d"],
+    ["Log-transform skewed parameters (Np, Tp → skew ≈ −0.1)","d"],
+    ["27-day recurrence, storm list (94 with Dst ≤ −50 nT), May 2024 zoom","d"]]},
+  {n:"Statistical anomaly detection", h:15, t:[
+    ["Global robust z (median/MAD) per parameter, log Np and log Tp","d"],
+    ["Rolling 27-day robust z to remove the solar-cycle trend","d"],
+    ["Merge flagged hours into intervals (bridge ≤ 2 h gaps, keep ≥ 3 h)","d"]]},
+  {n:"Machine learning anomaly detection", h:20, t:[
+    ["Run ML in Google Colab (scikit-learn blocked locally); notebook verified end to end","d"],
+    ["Justify unsupervised approach (no labelled anomalies)","d"],
+    ["Isolation Forest on 8 features incl. Tp/Texp and 3 h jumps","d"],
+    ["Local Outlier Factor and robust-covariance Elliptic Envelope","d"],
+    ["Compare vs ICME catalogue and Dst storms; sensitivity sweep (best: Isolation Forest, event F1 0.58)","d"],
+    ["Consensus catalogue: best statistical AND any ML model (50 intervals)","d"]]},
+  {n:"Physical interpretation and geomagnetic comparison", h:15, t:[
+    ["Download Richardson & Cane ICME catalogue (75 ICMEs, 2023–2025)","d"],
+    ["Match intervals to Richardson & Cane ICMEs; rule-based SIR/HSS (no SIR list reachable)","d"],
+    ["Automatic shock detector (76 shocks; recovers 74% of catalogue shocks)","d"],
+    ["Classify intervals: ICME sheath/ejecta, uncatalogued shock, SIR/HSS, other","d"],
+    ["Minimum Dst per interval; geoeffective share by class (ejecta 78%, SIR/HSS 64%)","d"],
+    ["Storm drivers: all 5 severe storms from ICME ejecta; Dst vs V·Bs r² 0.78","d"]]},
+  {n:"Visualization, documentation and presentation", h:10, t:[
+    ["Web dashboard: time series explorer, interval catalogue, method comparison, origins and storms (replaces the Streamlit app)","d"],
+    ["Final report: methods, results, limitations, conclusions (Claude Doc)","d"]]}
+];
+const deliverables = [
+  ["Python source code for acquisition, processing and detection","d"],
+  ["Processed solar wind dataset","d"],
+  ["Statistical and ML detection results","d"],
+  ["Catalogue of anomalous intervals (start, end, duration, max values)","d"],
+  ["Comparative analysis of detection techniques (reports/results_summary.md)","d"],
+  ["Scientific interpretation of selected intervals (reports/results_summary.md)","d"],
+  ["Final project report (https://claude.ai/artifact/ADKvEBQ8r79dtUANnXPQFM)","d"],
+  ["Visualization dashboard demo (extra credit): dashboard built and tested; live demo pending","p"]
+];
+
+const cls = s => s==="d"?"done":s==="p"?"prog":"";
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const total = phases.reduce((a,p)=>a+p.h,0);
+let doneH = 0, tDone = 0, tAll = 0, current = "–";
+phases.forEach(p=>{
+  const d = p.t.filter(t=>t[1]==="d").length;
+  p.frac = d/p.t.length; doneH += p.h*p.frac; tDone += d; tAll += p.t.length;
+  p.st = p.frac===1?"d":(p.t.some(t=>t[1]!=="t")?"p":"t");
+  if (current==="–" && p.st==="p") current = p.n.split(" ")[0]+" "+(p.n.split(" ")[1]||"");
+});
+document.getElementById("pct").innerHTML = Math.round(doneH/total*100)+"<small>%</small>";
+document.getElementById("tasks").textContent = tDone+" / "+tAll;
+document.getElementById("dels").textContent = deliverables.filter(d=>d[1]==="d").length+" / "+deliverables.length;
+document.getElementById("now").textContent = current;
+document.getElementById("bar").innerHTML = phases.map(p=>
+  `<div class="seg ${cls(p.st)}" style="flex:${p.h}" title="${esc(p.n)} · ${p.h} h"><i style="width:${p.frac*100}%"></i><span>${p.h}h</span></div>`).join("");
+const lab = {d:"Done",p:"In progress",t:"To do"};
+document.getElementById("phases").innerHTML = phases.map(p=>
+  `<div class="ph"><h3>${esc(p.n)} <em>${p.h} h</em></h3><span class="pill ${cls(p.st)}">${lab[p.st]}</span>
+   <ul>${p.t.map(t=>`<li class="${cls(t[1])}">${esc(t[0])}</li>`).join("")}</ul></div>`).join("");
+document.getElementById("deliv").innerHTML = `<div class="ph"><ul>${deliverables.slice(0,4).map(t=>`<li class="${cls(t[1])}">${esc(t[0])}</li>`).join("")}</ul></div>
+  <div class="ph"><ul>${deliverables.slice(4).map(t=>`<li class="${cls(t[1])}">${esc(t[0])}</li>`).join("")}</ul></div>`;
+document.getElementById("upd").textContent = "Last updated "+updated+". Hours follow the suggested timeline in the problem statement.";
+}
+</script>
+</body>
+</html>

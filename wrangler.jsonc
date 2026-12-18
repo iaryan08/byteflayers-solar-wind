@@ -1,0 +1,10 @@
+{
+  // Cloudflare static site for the Solar wind anomaly explorer.
+  // Build with `python tools/build_site.py`, deploy with `npx wrangler deploy`.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "byteflayers-solar-wind",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "site"
+  }
+}

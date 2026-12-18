@@ -1,0 +1,95 @@
+t_min,Dst_min,driver,level
+2023-01-04T09,-61,ICME ejecta,moderate
+2023-01-15T13,-57,no anomaly detected,moderate
+2023-02-15T17,-72,no anomaly detected,moderate
+2023-02-21T11,-50,no anomaly detected,moderate
+2023-02-27T12,-132,ICME sheath,intense
+2023-03-24T02,-163,ICME ejecta,intense
+2023-04-24T05,-213,ICME ejecta,severe
+2023-04-27T08,-51,no anomaly detected,moderate
+2023-04-28T06,-52,no anomaly detected,moderate
+2023-05-06T05,-67,SIR/HSS,moderate
+2023-05-20T11,-57,ICME sheath,moderate
+2023-06-16T09,-72,SIR/HSS,moderate
+2023-06-18T18,-50,no anomaly detected,moderate
+2023-06-25T01,-57,no anomaly detected,moderate
+2023-07-16T23,-53,ICME sheath,moderate
+2023-07-26T08,-52,ICME sheath,moderate
+2023-08-05T06,-93,ICME sheath,moderate
+2023-09-02T15,-62,ICME sheath,moderate
+2023-09-12T22,-82,Other,moderate
+2023-09-19T02,-85,ICME ejecta,moderate
+2023-09-25T02,-69,ICME sheath,moderate
+2023-09-26T12,-58,ICME ejecta,moderate
+2023-10-21T07,-88,no anomaly detected,moderate
+2023-10-28T11,-60,no anomaly detected,moderate
+2023-10-29T10,-58,no anomaly detected,moderate
+2023-11-05T19,-163,Shock/sheath (uncatalogued),intense
+2023-11-22T06,-59,no anomaly detected,moderate
+2023-11-25T19,-90,SIR/HSS,moderate
+2023-12-01T13,-108,ICME sheath,intense
+2023-12-14T09,-78,no anomaly detected,moderate
+2023-12-17T16,-77,ICME sheath,moderate
+2023-12-18T08,-69,ICME ejecta,moderate
+2024-03-03T19,-112,Shock/sheath (uncatalogued),intense
+2024-03-21T21,-74,ICME ejecta,moderate
+2024-03-24T20,-128,ICME sheath,intense
+2024-04-16T21,-65,no anomaly detected,moderate
+2024-04-19T19,-117,no anomaly detected,intense
+2024-04-21T20,-65,no anomaly detected,moderate
+2024-04-26T16,-51,no anomaly detected,moderate
+2024-05-02T19,-89,ICME sheath,moderate
+2024-05-11T02,-406,ICME ejecta,severe
+2024-05-16T10,-82,no anomaly detected,moderate
+2024-05-17T23,-88,ICME sheath,moderate
+2024-06-28T12,-107,ICME sheath,intense
+2024-07-26T07,-50,SIR/HSS,moderate
+2024-08-04T17,-100,no anomaly detected,intense
+2024-08-12T16,-188,ICME ejecta,intense
+2024-08-28T06,-76,ICME ejecta,moderate
+2024-08-31T06,-73,ICME ejecta,moderate
+2024-09-01T00,-51,ICME ejecta,moderate
+2024-09-12T14,-121,SIR/HSS,intense
+2024-09-16T12,-53,no anomaly detected,moderate
+2024-09-17T08,-121,Shock/sheath (uncatalogued),intense
+2024-09-19T01,-65,no anomaly detected,moderate
+2024-09-25T05,-53,no anomaly detected,moderate
+2024-09-25T20,-51,no anomaly detected,moderate
+2024-10-08T07,-148,ICME ejecta,intense
+2024-10-11T01,-333,ICME ejecta,severe
+2024-11-09T12,-101,Other,intense
+2025-01-01T15,-212,ICME ejecta,severe
+2025-01-04T10,-92,no anomaly detected,moderate
+2025-03-09T03,-50,SIR/HSS,moderate
+2025-03-13T09,-66,no anomaly detected,moderate
+2025-03-22T22,-61,SIR/HSS,moderate
+2025-03-26T20,-62,SIR/HSS,moderate
+2025-04-04T22,-70,no anomaly detected,moderate
+2025-04-07T23,-50,no anomaly detected,moderate
+2025-04-09T10,-52,no anomaly detected,moderate
+2025-04-12T20,-68,no anomaly detected,moderate
+2025-04-16T17,-138,ICME ejecta,intense
+2025-04-18T04,-51,ICME ejecta,moderate
+2025-04-19T23,-68,no anomaly detected,moderate
+2025-05-02T23,-62,no anomaly detected,moderate
+2025-05-09T23,-65,no anomaly detected,moderate
+2025-05-17T05,-65,SIR/HSS,moderate
+2025-05-29T03,-70,SIR/HSS,moderate
+2025-06-01T13,-119,ICME ejecta,intense
+2025-06-04T13,-54,no anomaly detected,moderate
+2025-06-13T20,-101,ICME ejecta,intense
+2025-07-07T02,-65,no anomaly detected,moderate
+2025-08-09T10,-85,no anomaly detected,moderate
+2025-09-02T22,-78,ICME ejecta,moderate
+2025-09-06T18,-50,ICME ejecta,moderate
+2025-09-15T05,-78,SIR/HSS,moderate
+2025-09-30T07,-106,ICME ejecta,intense
+2025-10-04T13,-55,no anomaly detected,moderate
+2025-10-18T19,-59,no anomaly detected,moderate
+2025-10-30T14,-68,no anomaly detected,moderate
+2025-11-06T06,-116,SIR/HSS,intense
+2025-11-08T07,-58,ICME ejecta,moderate
+2025-11-12T04,-217,ICME ejecta,severe
+2025-12-03T23,-64,SIR/HSS,moderate
+2025-12-11T03,-82,ICME ejecta,moderate
+2025-12-12T21,-57,no anomaly detected,moderate

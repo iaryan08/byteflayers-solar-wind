@@ -1,0 +1,7 @@
+method,label,family,eq_icme_recall,eq_storm_recall,eq_hour_F1,best_setting,best_flagged,best_event_F1,best_icme_recall,best_match,best_intense_recall
+S1,Global z-score (S1),Statistical,0.6667,0.6064,0.3494,K=4.0,0.0439,0.5007,0.5733,0.4444,1
+S2,Rolling 27-day z-score (S2),Statistical,0.7067,0.617,0.369,K=5.0,0.0252,0.5438,0.48,0.6271,0.7083
+IF,Isolation Forest,ML,0.7067,0.6489,0.3923,c=0.04,0.039,0.5804,0.64,0.531,0.9167
+LOF,Local Outlier Factor,ML,0.6533,0.4468,0.3367,c=0.04,0.039,0.5189,0.52,0.5179,0.5833
+EE,Elliptic Envelope,ML,0.5467,0.3936,0.2652,c=0.06,0.0585,0.4647,0.52,0.42,0.7083
+consensus,Consensus (S2 and any ML),Combined,0.4,0.3085,0.2137,S2 K=5 and any ML,0.01867,,0.4,0.64,0.6667

@@ -1,0 +1,156 @@
+{
+  "default_contamination": 0.06938108272506083,
+  "K_default": 3.5,
+  "default_metrics": {
+    "S1": {
+      "hour precision": 0.4621,
+      "hour recall": 0.281,
+      "hour F1": 0.3494,
+      "ICME recall": 0.6667,
+      "intervals matching ICME": 0.3803,
+      "storm recall": 0.6064,
+      "intense storm recall": 1.0,
+      "geoeffective intervals": 0.5
+    },
+    "S2": {
+      "hour precision": 0.4849,
+      "hour recall": 0.2978,
+      "hour F1": 0.369,
+      "ICME recall": 0.7067,
+      "intervals matching ICME": 0.4388,
+      "storm recall": 0.617,
+      "intense storm recall": 0.9583,
+      "geoeffective intervals": 0.5036
+    },
+    "IF": {
+      "hour precision": 0.5236,
+      "hour recall": 0.3136,
+      "hour F1": 0.3923,
+      "ICME recall": 0.7067,
+      "intervals matching ICME": 0.4182,
+      "storm recall": 0.6489,
+      "intense storm recall": 1.0,
+      "geoeffective intervals": 0.4848
+    },
+    "LOF": {
+      "hour precision": 0.4494,
+      "hour recall": 0.2692,
+      "hour F1": 0.3367,
+      "ICME recall": 0.6533,
+      "intervals matching ICME": 0.3793,
+      "storm recall": 0.4468,
+      "intense storm recall": 0.7917,
+      "geoeffective intervals": 0.3218
+    },
+    "EE": {
+      "hour precision": 0.3539,
+      "hour recall": 0.212,
+      "hour F1": 0.2652,
+      "ICME recall": 0.5467,
+      "intervals matching ICME": 0.4286,
+      "storm recall": 0.3936,
+      "intense storm recall": 0.75,
+      "geoeffective intervals": 0.4476
+    }
+  },
+  "default_summary": {
+    "S1": {
+      "flagged hours %": 6.9,
+      "intervals": 142.0,
+      "median duration h": 9.0,
+      "geoeffective (Dst \u2264 \u221250) %": 50.0
+    },
+    "S2": {
+      "flagged hours %": 6.9,
+      "intervals": 139.0,
+      "median duration h": 9.0,
+      "geoeffective (Dst \u2264 \u221250) %": 50.4
+    },
+    "IF": {
+      "flagged hours %": 6.8,
+      "intervals": 165.0,
+      "median duration h": 7.0,
+      "geoeffective (Dst \u2264 \u221250) %": 48.5
+    },
+    "LOF": {
+      "flagged hours %": 6.8,
+      "intervals": 174.0,
+      "median duration h": 5.0,
+      "geoeffective (Dst \u2264 \u221250) %": 32.2
+    },
+    "EE": {
+      "flagged hours %": 6.8,
+      "intervals": 105.0,
+      "median duration h": 8.0,
+      "geoeffective (Dst \u2264 \u221250) %": 44.8
+    }
+  },
+  "best_settings": {
+    "EE": {
+      "setting": "c=0.06",
+      "flagged": 0.0585,
+      "event F1": 0.4647,
+      "ICME recall": 0.52,
+      "intervals matching ICME": 0.42,
+      "hour F1": 0.243,
+      "storm recall": 0.383,
+      "intense storm recall": 0.7083
+    },
+    "IF": {
+      "setting": "c=0.04",
+      "flagged": 0.039,
+      "event F1": 0.5804,
+      "ICME recall": 0.64,
+      "intervals matching ICME": 0.531,
+      "hour F1": 0.3102,
+      "storm recall": 0.5426,
+      "intense storm recall": 0.9167
+    },
+    "LOF": {
+      "setting": "c=0.04",
+      "flagged": 0.039,
+      "event F1": 0.5189,
+      "ICME recall": 0.52,
+      "intervals matching ICME": 0.5179,
+      "hour F1": 0.2756,
+      "storm recall": 0.3085,
+      "intense storm recall": 0.5833
+    },
+    "S1": {
+      "setting": "K=4.0",
+      "flagged": 0.0439,
+      "event F1": 0.5007,
+      "ICME recall": 0.5733,
+      "intervals matching ICME": 0.4444,
+      "hour F1": 0.3208,
+      "storm recall": 0.5426,
+      "intense storm recall": 1.0
+    },
+    "S2": {
+      "setting": "K=5.0",
+      "flagged": 0.0252,
+      "event F1": 0.5438,
+      "ICME recall": 0.48,
+      "intervals matching ICME": 0.6271,
+      "hour F1": 0.251,
+      "storm recall": 0.3511,
+      "intense storm recall": 0.7083
+    }
+  },
+  "best_stat_method": "S2",
+  "consensus": {
+    "hour precision": 0.7536,
+    "hour recall": 0.1245,
+    "hour F1": 0.2137,
+    "ICME recall": 0.4,
+    "intervals matching ICME": 0.64,
+    "storm recall": 0.3085,
+    "intense storm recall": 0.6667,
+    "geoeffective intervals": 0.6,
+    "n_intervals": 50,
+    "pct_hours": 1.867
+  },
+  "n_storms": 94,
+  "n_icme": 75,
+  "sklearn": "1.6.1"
+}

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Notebook test run (Pyodide)</title>
+<style>body{font:14px/1.4 Consolas,monospace;margin:16px;background:#111;color:#ddd}#st{color:#ffb347}</style></head>
+<body>
+<div id="st">loading Pyodide…</div>
+<pre id="log"></pre>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
+<script>
+{
+  const st = document.getElementById("st"), out = document.getElementById("log");
+  const log = t => { out.textContent += t + "\n"; };
+  window.STATUS = "running";
+  (async () => {
+    const t0 = performance.now();
+    try {
+      const py = await loadPyodide({ stdout: log, stderr: log });
+      st.textContent = "loading packages…";
+      await py.loadPackage(["numpy", "pandas", "scipy", "scikit-learn", "matplotlib"]);
+      for (const f of ["solar_wind_hourly.csv", "icme_catalogue.csv"]) {
+        const b = await (await fetch("/data/processed/" + f)).arrayBuffer();
+        py.FS.writeFile(f, new Uint8Array(b));
+      }
+      py.FS.writeFile("nb.py", await (await fetch("/notebooks/anomaly_detection.py")).text());
+      st.textContent = "running notebook…";
+      await py.runPythonAsync(`
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt; plt.show = lambda *a, **k: plt.close("all")
+g = {"__name__": "__main__"}
+exec(compile(open("nb.py").read(), "nb.py", "exec"), g)
+print("\\n=== summary ===");  print(g["summary"].to_string())
+print("\\n=== metrics % ===");  print((g["metrics"] * 100).round(1).to_string())
+print("\\n=== best ===");  print(g["best"][g["cols"]].round(3).to_string())
+`);
+      // upload results/
+      const files = [];
+      const walk = d => { for (const n of py.FS.readdir(d)) { if (n === "." || n === "..") continue;
+        const p = d + "/" + n; py.FS.isDir(py.FS.stat(p).mode) ? walk(p) : files.push(p); } };
+      walk("results");
+      for (const p of files) await fetch("/put/" + p, { method: "PUT", body: py.FS.readFile(p) });
+      log(`uploaded ${files.length} files`);
+      window.STATUS = "done";
+    } catch (e) { log("ERROR: " + e); window.STATUS = "error"; }
+    st.textContent = `${window.STATUS} in ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+  })();
+}
+</script>
+</body>
+</html>

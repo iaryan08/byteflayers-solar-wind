@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar wind anomaly explorer</title>
+<meta name="description" content="Interactive explorer of anomalous solar wind intervals detected in hourly OMNI data, 2023-2025, with statistical and machine-learning detectors, their physical origin and geomagnetic impact.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='7' fill='%23d9822b'/><g stroke='%23d9822b' stroke-width='2.5' stroke-linecap='round'><path d='M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M6 26l3-3M23 9l3-3'/></g></svg>">
+<style>
+  :root {
+    color-scheme: light dark;
+    --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-anthropic-serif: Georgia, "Times New Roman", serif;
+    --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 30px; --cds-font-weight-medium: 600;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+    --cds-pad-xs: 4px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px; --cds-pad-xl: 24px; --cds-radius: 10px;
+    --color-fg: #1f1e1d; --color-fg-muted: #6b6966; --color-bg: #f7f6f2; --color-panel: #ffffff; --color-border-line: #e4e2db;
+    --color-ok: #2e7d32; --color-warn: #b26a00; --color-bad: #c62828;
+    --cds-chart-muted: #b9b6ad; --cds-chart-grid: #ebe9e3; --cds-chart-axis: #bdbab2; --cds-chart-reference: #8c8a85; --cds-text-secondary: #6b6966;
+    --cds-surface-popover: #ffffff; --cds-border: #dcdad3; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.12);
+    --c1: #2f6bd6; --c2: #d9822b; --c3: #8a5cc7; --c4: #2a9d8f; --c5: #c94f6d; --c6: #7a8b3c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-fg: #ecebe7; --color-fg-muted: #a3a19b; --color-bg: #1b1b1a; --color-panel: #252524; --color-border-line: #383836;
+      --cds-chart-muted: #5f5e5a; --cds-chart-grid: #333331; --cds-chart-axis: #55544f; --cds-chart-reference: #8f8d87; --cds-text-secondary: #a3a19b;
+      --cds-surface-popover: #2c2c2b; --cds-border: #444441; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.5);
+      --c1: #5b8ff0; --c2: #ec8f3a; --c3: #a77ce0; --c4: #36b3a3; --c5: #e0698a; --c6: #98aa52;
+    }
+  }
+  html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: 14px; }
+  #dash-root { max-width: 1240px; margin: 0 auto; padding: 28px 20px 12px; box-sizing: border-box; }
+  .dash-skeleton { background: var(--cds-chart-grid); border-radius: 6px; }
+  .dash-select { font: inherit; color: inherit; background: var(--color-panel); border: 1px solid var(--cds-border); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
+  .site-foot { max-width: 1240px; margin: 0 auto; padding: 8px 20px 32px; box-sizing: border-box; color: var(--color-fg-muted); font-size: 12px; line-height: 1.6; }
+  .site-foot a { color: inherit; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+  .sw { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+  .sw h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .sw h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .sw-lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 72ch; line-height: 1.5; }
+  .sw-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--cds-gap-md); }
+  .sw-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .sw-kpi-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .sw-kpi-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; white-space: nowrap; }
+  .sw-kpi-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .sw-tabs { display: flex; gap: var(--cds-gap-xs); border-bottom: 1px solid var(--color-border-line); overflow-x: auto; }
+  .sw-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--cds-pad-sm) var(--cds-pad-md); font: inherit; color: var(--color-fg-muted); cursor: pointer; white-space: nowrap; }
+  .sw-tab[aria-selected="true"] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .sw-section { display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+  .sw-section[hidden] { display: none; }
+  .sw-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: flex-end; }
+  .sw-controls label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; flex-direction: column; gap: 2px; }
+  .sw-btn { font: inherit; font-size: var(--cds-font-size-caption); background: var(--color-bg); color: var(--color-fg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 5px 10px; cursor: pointer; }
+  .sw-btn:hover { border-color: var(--color-fg-muted); }
+  .sw-btn[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+  .sw-btngroup { display: flex; gap: 4px; align-items: flex-end; }
+  .sw-window { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-xs); }
+  .sw-chart { position: relative; width: 100%; }
+  .sw-chart svg { display: block; width: 100%; overflow: visible; }
+  .sw-chart text { font-size: 11px; fill: var(--cds-text-secondary); }
+  .sw-chart .tick text { font-size: 11px; fill: var(--cds-text-secondary); }
+  .sw-chart .domain, .sw-chart .tick line { stroke: var(--cds-chart-axis); }
+  .sw-overview { min-height: 104px; }
+  .sw-detail { min-height: 600px; }
+  .sw-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); line-height: 1.45; white-space: nowrap; z-index: 2; }
+  .sw-tip b { font-weight: var(--cds-font-weight-medium); }
+  .sw-tip .sw-muted { color: var(--cds-text-secondary); }
+  .sw-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
+  .sw-legend span.sw-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .sw-tablewrap { overflow-x: auto; }
+  .sw table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .sw th, .sw td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .sw th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+  .sw th:first-child, .sw td:first-child, .sw th.sw-l, .sw td.sw-l { text-align: left; }
+  .sw th.sw-sort { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .sw tbody tr.sw-click { cursor: pointer; }
+  .sw tbody tr.sw-click:hover { background: var(--color-bg); }
+  .sw-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .sw-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--cds-gap-md); }
+  .sw-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-xs); line-height: 1.5; }
+  .sw-mid { min-height: 160px; }
+  .sw details summary { cursor: pointer; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  @media print { .sw-tabs, .sw-controls { display: none; } .sw-section { break-before: page; } }
+</style>
+
+<div class="sw" id="sw">
+  <header id="overview-head">
+    <h1>Solar wind anomaly explorer</h1>
+    <p class="sw-lede"><span data-draw="t-best" data-source="kpis" data-field="best_method" data-row="0">—</span> is the strongest single detector (event F1 <span data-draw="t-f1" data-source="kpis" data-field="best_event_F1" data-row="0">—</span>). Of the <span data-draw="t-cons" data-source="kpis" data-field="consensus_intervals" data-row="0">—</span> intervals that statistics and machine learning both flag, <span data-draw="t-share" data-source="kpis" data-field="consensus_storm_share" data-row="0">—</span> were followed by a geomagnetic storm, and <span data-draw="t-sev" data-source="kpis" data-field="severe_from_ejecta" data-row="0">—</span> of <span data-draw="t-sevn" data-source="kpis" data-field="severe_storms" data-row="0">—</span> severe storms came from ICME ejecta. Hourly OMNI solar wind and Kyoto Dst, 2023–2025.</p>
+  </header>
+
+  <div class="sw-kpis" id="kpis">
+    <div class="sw-card" id="kpi-hours" data-embeddable>
+      <div class="sw-kpi-label">Hours analysed</div>
+      <div class="sw-kpi-value dash-skeleton" data-draw="k-hours" data-source="kpis" data-field="hours" data-row="0">—</div>
+      <div class="sw-kpi-sub">1 Jan 2023 to 31 Dec 2025</div>
+    </div>
+    <div class="sw-card" id="kpi-consensus" data-embeddable>
+      <div class="sw-kpi-label">Consensus anomalous intervals</div>
+      <div class="sw-kpi-value dash-skeleton" data-draw="k-cons" data-source="kpis" data-field="consensus_intervals" data-row="0">—</div>
+      <div class="sw-kpi-sub"><span data-draw="k-conspct" data-source="kpis" data-field="consensus_hours_pct" data-row="0">—</span> of hours, flagged by S2 and an ML model</div>
+    </div>
+    <div class="sw-card" id="kpi-f1" data-embeddable>
+      <div class="sw-kpi-label">Best event F1 against ICMEs</div>
+      <div class="sw-kpi-value dash-skeleton" data-draw="k-f1" data-source="kpis" data-field="best_event_F1" data-row="0">—</div>
+      <div class="sw-kpi-sub" data-draw="k-f1m" data-source="kpis" data-field="best_method" data-row="0">—</div>
+    </div>
+    <div class="sw-card" id="kpi-storms" data-embeddable>
+      <div class="sw-kpi-label">Geomagnetic storms (Dst ≤ −50 nT)</div>
+      <div class="sw-kpi-value dash-skeleton" data-draw="k-storms" data-source="kpis" data-field="storms" data-row="0">—</div>
+      <div class="sw-kpi-sub"><span data-draw="k-intense" data-source="kpis" data-field="intense_storms" data-row="0">—</span> reached −100 nT or lower</div>
+    </div>
+    <div class="sw-card" id="kpi-severe" data-embeddable>
+      <div class="sw-kpi-label">Severe storms driven by ICME ejecta</div>
+      <div class="sw-kpi-value"><span data-draw="k-sev" data-source="kpis" data-field="severe_from_ejecta" data-row="0">—</span> of <span data-draw="k-sevn" data-source="kpis" data-field="severe_storms" data-row="0">—</span></div>
+      <div class="sw-kpi-sub">Dst ≤ −200 nT</div>
+    </div>
+  </div>
+
+  <nav class="sw-tabs" role="tablist" aria-label="Sections">
+    <button class="sw-tab" role="tab" aria-selected="true" data-tab="explorer">Time series explorer</button>
+    <button class="sw-tab" role="tab" aria-selected="false" data-tab="catalogue">Interval catalogue</button>
+    <button class="sw-tab" role="tab" aria-selected="false" data-tab="methods">Method comparison</button>
+    <button class="sw-tab" role="tab" aria-selected="false" data-tab="origins">Origins and storms</button>
+  </nav>
+
+  <section class="sw-section" id="explorer" role="tabpanel">
+    <div class="sw-controls">
+      <label>Detector
+        <select class="dash-select" id="sw-method" aria-label="Detector">
+          <option value="consensus">Consensus (S2 and any ML)</option>
+          <option value="IF">Isolation Forest</option>
+          <option value="S2">Rolling 27-day z-score (S2)</option>
+          <option value="S1">Global z-score (S1)</option>
+          <option value="LOF">Local Outlier Factor</option>
+          <option value="EE">Elliptic Envelope</option>
+        </select>
+      </label>
+      <label>Jump to an event
+        <select class="dash-select" data-draw="event-select" aria-label="Jump to an event" data-source="intervals"></select>
+      </label>
+      <div class="sw-btngroup" role="group" aria-label="Window">
+        <button class="sw-btn" data-shift="-1" aria-label="Earlier">◀</button>
+        <button class="sw-btn" data-days="3">3 d</button>
+        <button class="sw-btn" data-days="7">7 d</button>
+        <button class="sw-btn" data-days="14">14 d</button>
+        <button class="sw-btn" data-days="30">30 d</button>
+        <button class="sw-btn" data-shift="1" aria-label="Later">▶</button>
+      </div>
+    </div>
+
+    <div class="sw-card" id="overview-card" data-embeddable>
+      <h2>Dst across 2023–2025</h2>
+      <p class="sw-note">Daily minimum Dst. Coloured ticks along the top are consensus intervals. Drag across the chart, or click a point, to choose the window below.</p>
+      <div class="sw-chart sw-overview dash-skeleton" data-draw="overview" data-source="hourly intervals"></div>
+    </div>
+
+    <div class="sw-card" id="detail-card" data-embeddable>
+      <h2>Solar wind in the selected window</h2>
+      <p class="sw-window" data-draw="window-label" data-source="hourly">—</p>
+      <div class="sw-legend" id="class-legend">
+        <span><span class="sw-sw" data-cls="ICME ejecta"></span>ICME ejecta</span>
+        <span><span class="sw-sw" data-cls="ICME sheath"></span>ICME sheath</span>
+        <span><span class="sw-sw" data-cls="Shock/sheath (uncatalogued)"></span>Uncatalogued shock</span>
+        <span><span class="sw-sw" data-cls="SIR/HSS"></span>SIR/HSS</span>
+        <span><span class="sw-sw" data-cls="Other"></span>Other</span>
+        <span><span class="sw-sw" data-cls=""></span>Not classified (S1, S2, LOF, EE)</span>
+      </div>
+      <div class="sw-chart sw-detail dash-skeleton" data-draw="detail" data-source="hourly intervals icme"></div>
+      <p class="sw-note">Shading: intervals found by the chosen detector. Top lane: Richardson &amp; Cane ICMEs (light = sheath, dark = ejecta). Bottom strip: hours each detector flags at its best setting. Point at the chart to read values.</p>
+    </div>
+
+    <div class="sw-card" id="inview-card">
+      <h2>Intervals in this window</h2>
+      <div class="sw-tablewrap">
+        <table data-source="intervals" data-row-key="id">
+          <thead><tr><th class="sw-l" data-field="start">Start (UT)</th><th data-field="duration_h">Hours</th><th class="sw-l" data-field="class">Origin</th><th data-field="V_max">Max V (km/s)</th><th data-field="B_max">Max |B| (nT)</th><th data-field="Bz_min">Min Bz (nT)</th><th data-field="Dst_min">Min Dst (nT)</th></tr></thead>
+          <tbody data-draw="inview"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sw-section" id="catalogue" role="tabpanel" hidden>
+    <div class="sw-controls">
+      <label>Detector
+        <select class="dash-select" id="cat-method" aria-label="Catalogue detector">
+          <option value="consensus">Consensus (S2 and any ML)</option>
+          <option value="IF">Isolation Forest</option>
+          <option value="S2">Rolling 27-day z-score (S2)</option>
+          <option value="S1">Global z-score (S1)</option>
+          <option value="LOF">Local Outlier Factor</option>
+          <option value="EE">Elliptic Envelope</option>
+        </select>
+      </label>
+      <label>Origin
+        <select class="dash-select" id="cat-class" aria-label="Origin">
+          <option value="">All origins</option>
+          <option>ICME ejecta</option>
+          <option>ICME sheath</option>
+          <option>Shock/sheath (uncatalogued)</option>
+          <option>SIR/HSS</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label>Geomagnetic response
+        <select class="dash-select" id="cat-level" aria-label="Geomagnetic response">
+          <option value="">Any</option>
+          <option value="storm">Storm (Dst ≤ −50 nT)</option>
+          <option value="severe">Severe (≤ −200)</option>
+          <option value="intense">Intense (−100 to −199)</option>
+          <option value="moderate">Moderate (−50 to −99)</option>
+          <option value="weak">Weak (−30 to −49)</option>
+          <option value="quiet">Quiet (above −30)</option>
+        </select>
+      </label>
+    </div>
+    <div class="sw-card" id="catalogue-card" data-embeddable>
+      <h2>Anomalous intervals</h2>
+      <p class="sw-note"><span data-draw="cat-count" data-source="intervals">—</span> Click a row to see it in the explorer, or a dotted column heading to sort. Origin is classified for the consensus and Isolation Forest catalogues only.</p>
+      <div class="sw-tablewrap">
+        <table data-source="intervals" data-row-key="id">
+          <thead><tr>
+            <th class="sw-l sw-sort" data-field="start" data-sort="start">Start (UT)</th>
+            <th class="sw-l sw-sort" data-field="end" data-sort="end">End (UT)</th>
+            <th class="sw-sort" data-field="duration_h" data-sort="duration_h">Hours</th>
+            <th class="sw-l sw-sort" data-field="class" data-sort="class">Origin</th>
+            <th class="sw-l" data-field="shock">Shock</th>
+            <th class="sw-sort" data-field="V_max" data-sort="V_max">Max V</th>
+            <th class="sw-sort" data-field="Np_max" data-sort="Np_max">Max Np</th>
+            <th class="sw-sort" data-field="B_max" data-sort="B_max">Max |B|</th>
+            <th class="sw-sort" data-field="Bz_min" data-sort="Bz_min">Min Bz</th>
+            <th class="sw-sort" data-field="Dst_min" data-sort="Dst_min">Min Dst</th>
+          </tr></thead>
+          <tbody data-draw="catalogue"></tbody>
+        </table>
+      </div>
+      <p class="sw-note">Units: V in km/s, Np in cm⁻³, |B| and Bz (GSM) in nT, Dst in nT (minimum from interval start to 6 hours after its end).</p>
+    </div>
+  </section>
+
+  <section class="sw-section" id="methods" role="tabpanel" hidden>
+    <div class="sw-grid2">
+      <div class="sw-card" id="f1-card" data-embeddable>
+        <h2>Event F1 at each detector's best setting</h2>
+        <p class="sw-note">Balances the share of the 75 ICMEs found against the share of intervals that match an ICME. Higher is better.</p>
+        <div class="sw-chart sw-mid dash-skeleton" data-draw="f1-bars" data-source="methods"></div>
+      </div>
+      <div class="sw-card" id="sweep-card" data-embeddable>
+        <h2>Event F1 as the threshold changes</h2>
+        <p class="sw-note">Each point is one threshold setting: K for the z-scores, the share of hours flagged for the ML models.</p>
+        <div class="sw-legend" id="method-legend">
+          <span><span class="sw-sw" data-m="IF"></span>Isolation Forest</span>
+          <span><span class="sw-sw" data-m="S2"></span>Rolling z-score S2</span>
+          <span><span class="sw-sw" data-m="S1"></span>Global z-score S1</span>
+          <span><span class="sw-sw" data-m="LOF"></span>LOF</span>
+          <span><span class="sw-sw" data-m="EE"></span>Elliptic Envelope</span>
+        </div>
+        <div class="sw-chart sw-mid dash-skeleton" data-draw="sweep" data-source="sweep"></div>
+      </div>
+    </div>
+    <div class="sw-card" id="methods-table-card" data-embeddable>
+      <h2>Validation against ICMEs and storms</h2>
+      <div class="sw-tablewrap">
+        <table data-source="methods" data-row-key="method">
+          <thead><tr>
+            <th class="sw-l" data-field="label">Detector</th>
+            <th class="sw-l" data-field="best_setting">Best setting</th>
+            <th data-field="best_flagged">Hours flagged</th>
+            <th data-field="best_event_F1">Event F1</th>
+            <th data-field="best_icme_recall">ICMEs found</th>
+            <th data-field="best_match">Intervals matching an ICME</th>
+            <th data-field="best_intense_recall">Intense storms found</th>
+            <th data-field="eq_storm_recall">Storms found at equal rate</th>
+          </tr></thead>
+          <tbody data-draw="methods-table"></tbody>
+        </table>
+      </div>
+      <p class="sw-note">“At equal rate” compares the detectors when each flags the same 6.9% of hours. The consensus has no threshold of its own, so it has no event F1.</p>
+    </div>
+  </section>
+
+  <section class="sw-section" id="origins" role="tabpanel" hidden>
+    <div class="sw-card" id="class-card" data-embeddable>
+      <h2>What the consensus intervals are</h2>
+      <div class="sw-tablewrap">
+        <table data-source="class_stats" data-row-key="class">
+          <thead><tr>
+            <th class="sw-l" data-field="class">Origin</th>
+            <th data-field="n">Intervals</th>
+            <th data-field="storm_share">Followed by a storm</th>
+            <th data-field="intense_share">Intense or worse</th>
+            <th data-field="median_dst">Median min Dst (nT)</th>
+            <th data-field="median_bz">Median min Bz (nT)</th>
+          </tr></thead>
+          <tbody data-draw="class-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sw-grid2">
+      <div class="sw-card" id="bz-card" data-embeddable>
+        <h2>Southward Bz sets the storm</h2>
+        <p class="sw-note">Isolation Forest intervals. Those reaching Bz ≤ −10 nT were followed by a storm <b data-draw="bz-in" data-source="bz_rule" data-field="storm_share_bz10" data-row="0">—</b> of the time, against <b data-draw="bz-out" data-source="bz_rule" data-field="storm_share_other" data-row="0">—</b> for the rest.</p>
+        <div class="sw-chart sw-mid dash-skeleton" data-draw="scatter" data-source="intervals"></div>
+      </div>
+      <div class="sw-card" id="drivers-card" data-embeddable>
+        <h2>What drove each storm</h2>
+        <p class="sw-note">All storms with Dst ≤ −50 nT, by the solar wind structure behind them.</p>
+        <div class="sw-legend" id="driver-legend">
+          <span><span class="sw-sw" data-cls="ICME ejecta"></span>ICME ejecta</span>
+          <span><span class="sw-sw" data-cls="ICME sheath"></span>ICME sheath</span>
+          <span><span class="sw-sw" data-cls="Shock/sheath (uncatalogued)"></span>Uncatalogued shock</span>
+          <span><span class="sw-sw" data-cls="SIR/HSS"></span>SIR/HSS</span>
+          <span><span class="sw-sw" data-cls="Other"></span>Other</span>
+          <span><span class="sw-sw" data-cls=""></span>No anomaly detected</span>
+        </div>
+        <div class="sw-chart sw-mid dash-skeleton" data-draw="drivers" data-source="driver_counts"></div>
+      </div>
+    </div>
+    <details>
+      <summary>How the origins are decided</summary>
+      <p class="sw-note">ICME ejecta: at least half the interval lies inside a Richardson &amp; Cane ICME. ICME sheath: overlaps the window from shock arrival to ICME start. Uncatalogued shock: an automatically detected shock outside the catalogue that is not part of a 27-day recurrent stream. SIR/HSS: speed rises by at least 100 km/s to at least 450 km/s, with the density peak before the speed peak and no cool ICME plasma. A storm's driver is the catalogued ICME containing its Dst minimum, otherwise the detected interval in the 24 hours before it.</p>
+    </details>
+  </section>
+</div>
+</div>
+<footer class="site-foot">
+  Data: hourly solar wind from NASA/GSFC OMNIWeb (<a href="https://omniweb.gsfc.nasa.gov/">omniweb.gsfc.nasa.gov</a>),
+  Dst index from WDC for Geomagnetism, Kyoto (<a href="https://wdc.kugi.kyoto-u.ac.jp/">wdc.kugi.kyoto-u.ac.jp</a>),
+  ICME list of Richardson &amp; Cane (<a href="https://izw1.caltech.edu/ACE/ASC/DATA/level3/icmetable2.htm">Caltech ACE Science Center</a>).
+  Detections and classifications are this project's own results. Built by team byteFlayers, IIT Roorkee.
+</footer>
+<script src="runtime.js"></script>
+<script src="core.js"></script>
+<script src="explorer.js"></script>
+<script src="panels.js"></script>
+</body>
+</html>

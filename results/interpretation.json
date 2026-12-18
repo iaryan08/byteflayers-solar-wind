@@ -1,0 +1,236 @@
+{
+  "shocks": {
+    "n_detected": 76,
+    "RC_disturbances_with_dV>=40": 49,
+    "of_which_detected_within_3h_pct": 73.5
+  },
+  "classes_consensus": {
+    "ICME sheath": {
+      "n": 14,
+      "share_%": 28.0,
+      "geoeffective_%": 42.9,
+      "intense_%": 14.3,
+      "median_Dst_min": -31.5,
+      "median_duration_h": 5.0,
+      "median_V_max": 495.0,
+      "median_B_max": 20.8,
+      "median_Bz_min": -5.6,
+      "with_shock_%": 71.4,
+      "recurrent_%": 35.7
+    },
+    "ICME ejecta": {
+      "n": 18,
+      "share_%": 36.0,
+      "geoeffective_%": 77.8,
+      "intense_%": 55.6,
+      "median_Dst_min": -116.0,
+      "median_duration_h": 9.5,
+      "median_V_max": 571.5,
+      "median_B_max": 24.4,
+      "median_Bz_min": -10.8,
+      "with_shock_%": 44.4,
+      "recurrent_%": 27.8
+    },
+    "Shock/sheath (uncatalogued)": {
+      "n": 2,
+      "share_%": 4.0,
+      "geoeffective_%": 100.0,
+      "intense_%": 100.0,
+      "median_Dst_min": -137.5,
+      "median_duration_h": 11.0,
+      "median_V_max": 423.0,
+      "median_B_max": 28.7,
+      "median_Bz_min": -19.4,
+      "with_shock_%": 100.0,
+      "recurrent_%": 0.0
+    },
+    "SIR/HSS": {
+      "n": 11,
+      "share_%": 22.0,
+      "geoeffective_%": 63.6,
+      "intense_%": 18.2,
+      "median_Dst_min": -57.0,
+      "median_duration_h": 5.0,
+      "median_V_max": 500.0,
+      "median_B_max": 18.0,
+      "median_Bz_min": -12.0,
+      "with_shock_%": 9.1,
+      "recurrent_%": 81.8
+    },
+    "Other": {
+      "n": 5,
+      "share_%": 10.0,
+      "geoeffective_%": 20.0,
+      "intense_%": 0.0,
+      "median_Dst_min": -13.0,
+      "median_duration_h": 4.0,
+      "median_V_max": 431.0,
+      "median_B_max": 14.2,
+      "median_Bz_min": -2.0,
+      "with_shock_%": 20.0,
+      "recurrent_%": 40.0
+    }
+  },
+  "n_consensus": 50,
+  "geoeffective_consensus_%": 60.0,
+  "classes_IF": {
+    "ICME sheath": {
+      "n": 18,
+      "share_%": 15.9,
+      "geoeffective_%": 44.4,
+      "intense_%": 5.6,
+      "median_Dst_min": -41.0,
+      "median_duration_h": 4.0,
+      "median_V_max": 512.5,
+      "median_B_max": 18.0,
+      "median_Bz_min": -3.7,
+      "with_shock_%": 83.3,
+      "recurrent_%": 38.9
+    },
+    "ICME ejecta": {
+      "n": 42,
+      "share_%": 37.2,
+      "geoeffective_%": 69.0,
+      "intense_%": 28.6,
+      "median_Dst_min": -67.5,
+      "median_duration_h": 7.0,
+      "median_V_max": 528.0,
+      "median_B_max": 18.5,
+      "median_Bz_min": -5.1,
+      "with_shock_%": 28.6,
+      "recurrent_%": 33.3
+    },
+    "Shock/sheath (uncatalogued)": {
+      "n": 7,
+      "share_%": 6.2,
+      "geoeffective_%": 57.1,
+      "intense_%": 42.9,
+      "median_Dst_min": -86.0,
+      "median_duration_h": 5.0,
+      "median_V_max": 540.0,
+      "median_B_max": 15.4,
+      "median_Bz_min": -11.1,
+      "with_shock_%": 100.0,
+      "recurrent_%": 0.0
+    },
+    "SIR/HSS": {
+      "n": 40,
+      "share_%": 35.4,
+      "geoeffective_%": 55.0,
+      "intense_%": 5.0,
+      "median_Dst_min": -51.5,
+      "median_duration_h": 7.0,
+      "median_V_max": 576.0,
+      "median_B_max": 17.3,
+      "median_Bz_min": -5.4,
+      "with_shock_%": 12.5,
+      "recurrent_%": 72.5
+    },
+    "Other": {
+      "n": 6,
+      "share_%": 5.3,
+      "geoeffective_%": 16.7,
+      "intense_%": 0.0,
+      "median_Dst_min": -18.5,
+      "median_duration_h": 4.5,
+      "median_V_max": 416.5,
+      "median_B_max": 15.4,
+      "median_Bz_min": 2.2,
+      "with_shock_%": 16.7,
+      "recurrent_%": 16.7
+    }
+  },
+  "n_IF": 113,
+  "geoeffective_IF_%": 56.6,
+  "dst_drivers_IF_intervals": {
+    "Bz_min": {
+      "spearman_rho": 0.734,
+      "p": 2.2e-20
+    },
+    "VBs_max": {
+      "spearman_rho": -0.75,
+      "p": 1.1e-21
+    },
+    "VBs_int": {
+      "spearman_rho": -0.73,
+      "p": 4.5e-20
+    },
+    "B_max": {
+      "spearman_rho": -0.292,
+      "p": 0.0017
+    },
+    "V_max": {
+      "spearman_rho": -0.271,
+      "p": 0.0037
+    },
+    "Np_max": {
+      "spearman_rho": -0.191,
+      "p": 0.043
+    },
+    "Pdyn_max": {
+      "spearman_rho": -0.299,
+      "p": 0.0013
+    },
+    "Bs_hours": {
+      "spearman_rho": -0.688,
+      "p": 3.7e-17
+    },
+    "duration_h": {
+      "spearman_rho": -0.312,
+      "p": 0.00077
+    }
+  },
+  "fit_Dstmin_vs_VBsmax": {
+    "slope_nT_per_mVm": -11.04,
+    "intercept": -18.9,
+    "r2": 0.781
+  },
+  "geoeff_given_Bzmin": {
+    "Bz_min<=-5": {
+      "n": 58,
+      "geoeffective_%": 79.3,
+      "not_given_%": 32.7
+    },
+    "Bz_min<=-10": {
+      "n": 36,
+      "geoeffective_%": 94.4,
+      "not_given_%": 39.0
+    },
+    "Bz_min<=-15": {
+      "n": 17,
+      "geoeffective_%": 100.0,
+      "not_given_%": 49.0
+    }
+  },
+  "storm_drivers": {
+    "intense": {
+      "ICME ejecta": 7,
+      "ICME sheath": 4,
+      "Other": 1,
+      "SIR/HSS": 2,
+      "Shock/sheath (uncatalogued)": 3,
+      "no anomaly detected": 2
+    },
+    "moderate": {
+      "ICME ejecta": 13,
+      "ICME sheath": 9,
+      "Other": 1,
+      "SIR/HSS": 11,
+      "Shock/sheath (uncatalogued)": 0,
+      "no anomaly detected": 36
+    },
+    "severe": {
+      "ICME ejecta": 5,
+      "ICME sheath": 0,
+      "Other": 0,
+      "SIR/HSS": 0,
+      "Shock/sheath (uncatalogued)": 0,
+      "no anomaly detected": 0
+    }
+  },
+  "storm_found_by": {
+    "none": 43,
+    "consensus": 29,
+    "IF": 22
+  }
+}
