@@ -46,6 +46,16 @@ li small{display:block;color:var(--mute);font-size:13px}
 .pill.done{background:var(--done);color:#1a1200}.pill.prog{background:var(--sun);color:#1a0a00}
 .del{background:#10132a}
 .foot{color:var(--mute);font-size:14px}
+.form{display:grid;gap:14px}
+.field{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.field .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.field .name{font:600 14px/1.3 Inter,sans-serif;color:var(--done);letter-spacing:.02em;text-transform:uppercase}
+.field .val{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.field .val a{color:#ffd19a}
+.field .note{color:var(--mute);font-size:13px;margin-top:6px}
+.copy{font:600 13px Inter,sans-serif;background:#232850;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer}
+.copy:hover{background:var(--sun);color:#1a0a00}
+.form h3{font:600 18px/1.3 "Space Grotesk",Inter,sans-serif;margin:14px 0 2px}
 </style>
 </head>
 <body>
@@ -56,7 +66,7 @@ li small{display:block;color:var(--mute);font-size:13px}
     <div><div class="num" id="pct">0<small>%</small></div><div class="lbl">of planned hours complete</div></div>
     <div class="stat"><b id="tasks">0 / 0</b><span class="lbl">tasks done</span></div>
     <div class="stat"><b id="dels">0 / 0</b><span class="lbl">deliverables done</span></div>
-    <div class="stat"><b id="now">–</b><span class="lbl">current phase</span></div>
+    <div class="stat"><b id="now">–</b><span class="lbl">project status</span></div>
   </div>
   <div class="bar" id="bar"></div>
   <div class="key"><span style="--c:var(--done)">Done</span><span style="--c:var(--sun)">In progress</span><span style="--c:#1b2042">To do</span><span>Segment width = planned hours</span></div>
@@ -73,13 +83,19 @@ li small{display:block;color:var(--mute);font-size:13px}
   <p class="foot" id="upd"></p>
 </div></section>
 
+<section class="band"><div class="wrap">
+  <h2>For the submission form</h2>
+  <p class="sub" style="color:var(--mute);margin-top:0">Links and descriptions ready to paste. Each box has a copy button.</p>
+  <div class="form" id="form"></div>
+</div></section>
+
 <script>
 {
 // status: d = done, p = in progress, t = to do
-const updated = "15 Dec 2026";
+const updated = "18 Dec 2026";
 const phases = [
   {n:"Solar wind and space weather background", h:10, t:[
-    ["Read up on solar wind, IMF, CMEs/ICMEs, HSSs, SIRs/CIRs and shocks","t"],
+    ["Read up on solar wind, IMF, CMEs/ICMEs, HSSs, SIRs/CIRs and shocks (report section 2)","d"],
     ["Note typical vs disturbed values of V, Np, Tp, |B|, Bz (EDA percentile table)","d"]]},
   {n:"Data acquisition and preprocessing", h:15, t:[
     ["Choose period and resolution (hourly OMNI, 2023–2025, 26,304 h)","d"],
@@ -114,7 +130,9 @@ const phases = [
     ["Storm drivers: all 5 severe storms from ICME ejecta; Dst vs V·Bs r² 0.78","d"]]},
   {n:"Visualization, documentation and presentation", h:10, t:[
     ["Web dashboard: time series explorer, interval catalogue, method comparison, origins and storms (replaces the Streamlit app)","d"],
-    ["Final report: methods, results, limitations, conclusions (Claude Doc)","d"]]}
+    ["Final report: methods, results, limitations, conclusions (Claude Doc, PDF and Word)","d"],
+    ["Colourful interactive website on Cloudflare: drag to zoom, keyboard, storm tour","d"],
+    ["Submission zip with code, data, results, report, dashboard and site","d"]]}
 ];
 const deliverables = [
   ["Python source code for acquisition, processing and detection","d"],
@@ -124,7 +142,7 @@ const deliverables = [
   ["Comparative analysis of detection techniques (reports/results_summary.md)","d"],
   ["Scientific interpretation of selected intervals (reports/results_summary.md)","d"],
   ["Final project report (https://claude.ai/artifact/ADKvEBQ8r79dtUANnXPQFM)","d"],
-  ["Visualization dashboard demo (extra credit): dashboard built and tested; live demo pending","p"]
+  ["Visualization dashboard demo (extra credit): live at byteflayers-solar-wind.aryan811182.workers.dev","d"]
 ];
 
 const cls = s => s==="d"?"done":s==="p"?"prog":"";
@@ -137,6 +155,7 @@ phases.forEach(p=>{
   p.st = p.frac===1?"d":(p.t.some(t=>t[1]!=="t")?"p":"t");
   if (current==="–" && p.st==="p") current = p.n.split(" ")[0]+" "+(p.n.split(" ")[1]||"");
 });
+if (tDone === tAll) current = "Complete";
 document.getElementById("pct").innerHTML = Math.round(doneH/total*100)+"<small>%</small>";
 document.getElementById("tasks").textContent = tDone+" / "+tAll;
 document.getElementById("dels").textContent = deliverables.filter(d=>d[1]==="d").length+" / "+deliverables.length;
@@ -149,6 +168,36 @@ document.getElementById("phases").innerHTML = phases.map(p=>
    <ul>${p.t.map(t=>`<li class="${cls(t[1])}">${esc(t[0])}</li>`).join("")}</ul></div>`).join("");
 document.getElementById("deliv").innerHTML = `<div class="ph"><ul>${deliverables.slice(0,4).map(t=>`<li class="${cls(t[1])}">${esc(t[0])}</li>`).join("")}</ul></div>
   <div class="ph"><ul>${deliverables.slice(4).map(t=>`<li class="${cls(t[1])}">${esc(t[0])}</li>`).join("")}</ul></div>`;
+const form = [
+  ["h","Links"],
+  ["Live website (public)","https://byteflayers-solar-wind.aryan811182.workers.dev","Interactive dashboard: time series explorer, interval catalogue, method comparison, origins and storms. Works on phones too."],
+  ["Code repository (public)","https://github.com/iaryan08/byteflayers-solar-wind","Source code, notebook, processed data, results, report files and the website build."],
+  ["Final report (Claude Doc)","https://claude.ai/artifact/ADKvEBQ8r79dtUANnXPQFM","Private until you share it: open it and use Share to give reviewers access. Or upload reports/final_report.pdf."],
+  ["Dashboard (Claude artifact)","https://claude.ai/artifact/DGjRgv6NV36nY4au9hB7BQ","Same dashboard inside Claude. Private until shared; the website above is the public copy."],
+  ["Project tracker (this page)","https://claude.ai/artifact/U9RL389ASR232ei9eqLy8m","Private until shared."],
+  ["Colab notebook","notebooks/anomaly_detection.ipynb (in the repository and the zip)","Open in Google Colab and run all cells; it downloads the data and reproduces every result."],
+  ["h","Team"],
+  ["Team name","byteFlayers"],
+  ["Members","Aryan Mehra (23115025)\nTamanna (23323043)\nNainish S Kothari (23118050)","Indian Institute of Technology Roorkee"],
+  ["h","Descriptions"],
+  ["Project title","Detection and physical interpretation of unusual solar wind conditions, 2023–2025"],
+  ["One-line summary","Statistical and machine-learning detectors find unusual solar wind intervals in hourly OMNI data, trace each to its solar origin, and test which ones drove geomagnetic storms."],
+  ["Short description (about 60 words)","We analysed 26,304 hours of OMNI solar wind data (2023–2025) with two robust statistical detectors and three unsupervised ML models. Isolation Forest performed best (event F1 0.58 against the Richardson & Cane ICME list). A consensus catalogue of 50 intervals was classified by origin; 60% were followed by a geomagnetic storm, and all five severe storms came from ICME ejecta."],
+  ["Abstract (about 150 words)","Unusual solar wind conditions drive geomagnetic storms, yet there are no labelled examples to train on. We built an unsupervised pipeline on hourly OMNI data for 2023–2025 (26,304 hours): speed, density, temperature, field strength and Bz rotated to GSM and checked against ACE. Two robust z-score detectors (global and rolling 27-day) and three machine-learning models (Isolation Forest, Local Outlier Factor, Elliptic Envelope) flag unusual hours, which are merged into intervals and scored against 75 catalogued ICMEs and 94 Dst storms. Isolation Forest is the strongest single method (event F1 0.58, 92% recall of intense storms). Intervals flagged by both statistics and ML form a 50-interval consensus catalogue, classified as ICME sheath, ICME ejecta, stream interaction region, shock or other. 60% of them were followed by a storm; intervals with Bz ≤ −10 nT were geoeffective 94% of the time, and all five severe storms came from ICME ejecta. Results are explorable in a public interactive website."],
+  ["Methods / tools used","Python (pandas, NumPy, SciPy, scikit-learn, Matplotlib), Google Colab, D3.js dashboard, Cloudflare Workers hosting. Data: NASA OMNI, WDC Kyoto Dst, ACE, Richardson & Cane ICME catalogue."],
+  ["Key results","• Isolation Forest best single detector: event F1 0.58, ICME recall 64%, intense-storm recall 92%\n• 50 consensus intervals (1.9% of hours); 60% followed by a storm\n• Bz ≤ −10 nT intervals: 94% geoeffective vs 39% for the rest\n• All 5 severe storms (Dst ≤ −200 nT) driven by ICME ejecta; Dst vs V·Bs r² 0.78"],
+  ["Files to upload","byteFlayers_submission.zip (code, data, results, report, dashboard, website)\nreports/final_report.pdf (report on its own)"]
+];
+document.getElementById("form").innerHTML = form.map((f,i)=> f[0]==="h" ? `<h3>${esc(f[1])}</h3>` :
+  `<div class="field"><div class="top"><span class="name">${esc(f[0])}</span><button class="copy" data-i="${i}">Copy</button></div>
+   <div class="val">${/^https:\/\//.test(f[1]) ? `<a href="${esc(f[1])}" target="_blank" rel="noopener">${esc(f[1])}</a>` : esc(f[1])}</div>${f[2]?`<div class="note">${esc(f[2])}</div>`:""}</div>`).join("");
+document.getElementById("form").addEventListener("click", e => {
+  const b = e.target.closest(".copy"); if (!b) return;
+  const text = form[+b.dataset.i][1];
+  const done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => { b.textContent = "Select and copy"; });
+  else b.textContent = "Select and copy";
+});
 document.getElementById("upd").textContent = "Last updated "+updated+". Hours follow the suggested timeline in the problem statement.";
 }
 </script>

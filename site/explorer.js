@@ -1,14 +1,31 @@
 // Time series explorer: overview with a selectable window, stacked panels, detector strip, intervals in view.
 const X = window.SWX;
+// Line colours come from page variables when the page defines them (the standalone site does), else the chart palette.
+const lc = (v, i) => `var(--sw-${v}, ${i === undefined ? 'var(--color-fg)' : dash.colors[i % dash.colors.length]})`;
 const PANELS = [
-  { k: 'V', label: 'V (km/s)', unit: 'km/s', fmt: d3.format('.0f') },
-  { k: 'Np', label: 'Np (cm⁻³)', unit: 'cm⁻³', fmt: d3.format('.1f') },
-  { k: 'Tp', label: 'Tp (K, log)', unit: 'K', fmt: d3.format('.3~s'), log: true },
-  { k: 'B', label: '|B| (nT)', unit: 'nT', fmt: d3.format('.1f') },
-  { k: 'Bz', label: 'Bz GSM (nT)', unit: 'nT', fmt: d3.format('+.1f'), zero: true },
-  { k: 'Dst', label: 'Dst (nT)', unit: 'nT', fmt: d3.format('.0f'), refs: [-50, -100] },
+  { k: 'V', label: 'V (km/s)', unit: 'km/s', fmt: d3.format('.0f'), color: lc('v', 1), area: true },
+  { k: 'Np', label: 'Np (cm⁻³)', unit: 'cm⁻³', fmt: d3.format('.1f'), color: lc('np', 3), area: true },
+  { k: 'Tp', label: 'Tp (K, log)', unit: 'K', fmt: d3.format('.3~s'), log: true, color: lc('tp', 4) },
+  { k: 'B', label: '|B| (nT)', unit: 'nT', fmt: d3.format('.1f'), color: lc('b', 2), area: true },
+  { k: 'Bz', label: 'Bz GSM (nT)', unit: 'nT', fmt: d3.format('+.1f'), zero: true, color: lc('bz', 0), signed: true },
+  { k: 'Dst', label: 'Dst (nT)', unit: 'nT', fmt: d3.format('.0f'), refs: [-50, -100], color: lc('dst', 5), signed: true },
 ];
 const STRIP = ['consensus', 'IF', 'S2', 'S1', 'LOF', 'EE'];
+const stripColor = (m) => (m === 'consensus' ? lc('cons') : X.methodColor(m));
+
+// Time axis ticks that never repeat a label: whole hours, days or months depending on the span shown.
+function timeAxis(x, width) {
+  const span = x.domain()[1] - x.domain()[0], room = Math.max(2, Math.floor(width / 78));
+  if (span <= 2.5 * X.DAY) {
+    const h = [1, 2, 3, 6, 12].find((k) => span / (k * 3600e3) <= room) || 24;
+    return d3.axisBottom(x).ticks(d3.utcHour.every(h)).tickFormat((d) => (d.getUTCHours() === 0 ? d3.utcFormat('%-d %b')(d) : d3.utcFormat('%H:00')(d)));
+  }
+  if (span <= 150 * X.DAY) {
+    const k = [1, 2, 3, 5, 7, 14, 28].find((q) => span / (q * X.DAY) <= room) || 28;
+    return d3.axisBottom(x).ticks(d3.utcDay.every(k)).tickFormat(d3.utcFormat('%-d %b'));
+  }
+  return d3.axisBottom(x).ticks(Math.min(room, 12)).tickFormat((d) => (d.getUTCMonth() === 0 ? d3.utcFormat('%Y')(d) : d3.utcFormat('%b')(d)));
+}
 
 function inWindow(list) {
   return (list || []).filter((d) => d.e > X.t0 && d.s < X.t1);
@@ -45,8 +62,18 @@ dash.draw('overview', {
       .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
     m.g.append('text').attr('x', ml + 4).attr('y', y(-50) + 11).text('−50 nT');
     m.g.append('path').datum(s.days)
+      .attr('d', d3.area().defined((d) => !isNaN(d.dst)).x((d) => x(d.t)).y0(y(0)).y1((d) => y(Math.min(0, d.dst))))
+      .style('fill', lc('dst', 5)).style('fill-opacity', 0.16);
+    m.g.append('path').datum(s.days)
       .attr('d', d3.line().defined((d) => !isNaN(d.dst)).x((d) => x(d.t)).y((d) => y(d.dst)))
-      .style('fill', 'none').style('stroke', 'var(--color-fg)').style('stroke-width', 1);
+      .style('fill', 'none').style('stroke', lc('dst', 5)).style('stroke-width', 1);
+    // Severe storms (daily minimum Dst at or below -200 nT), one marker per storm
+    const severe = [];
+    s.days.forEach((d) => { if (d.dst <= -200 && !(severe.length && d.t - severe[severe.length - 1].t < 3 * X.DAY)) severe.push(d); });
+    m.g.append('g').selectAll('circle').data(severe).join('circle')
+      .attr('cx', (d) => x(d.t)).attr('cy', (d) => y(d.dst)).attr('r', 4)
+      .style('fill', lc('storm', 4)).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5)
+      .append('title').text((d) => `Severe storm, ${X.fmtDay(d.t)}: Dst ${d3.format('.0f')(d.dst)} nT`);
     const cons = (X.intervals() || []).filter((d) => d.row.method === 'consensus');
     m.g.append('g').selectAll('rect').data(cons).join('rect')
       .attr('x', (d) => x(d.s)).attr('y', mt - 10).attr('width', (d) => Math.max(2, x(d.e) - x(d.s))).attr('height', 9)
@@ -54,7 +81,7 @@ dash.draw('overview', {
       .attr('data-source', 'intervals').attr('data-field', 'start').attr('data-where', (d) => 'id=' + encodeURIComponent(d.row.id))
       .append('title').text((d) => `${X.fmtHour(d.s)} · ${d.row.class || 'unclassified'} · Dst ${d.row.Dst_min} nT`);
     m.g.append('g').attr('transform', `translate(0,${H - mb})`)
-      .call(d3.axisBottom(x).ticks(Math.max(3, Math.floor((W - ml) / 110))).tickSizeOuter(0));
+      .call(timeAxis(x, W - ml - mr).tickSizeOuter(0));
     m.g.append('g').attr('transform', `translate(${ml},0)`)
       .call(d3.axisLeft(y).tickValues([0, -200, -400].filter((v) => v >= y.domain()[0])).tickSizeOuter(0));
 
@@ -70,7 +97,7 @@ dash.draw('overview', {
       }
     });
     m.brushG.call(m.brush);
-    m.brushG.selectAll('.selection').style('fill', 'var(--color-fg)').style('fill-opacity', 0.1).style('stroke', 'var(--color-fg-muted)');
+    m.brushG.selectAll('.selection').style('fill', 'var(--sw-accent, var(--color-fg))').style('fill-opacity', 0.18).style('stroke', 'var(--sw-accent, var(--color-fg-muted))');
     m.brushG.call(m.brush.move, [x(X.t0), Math.max(x(X.t1), x(X.t0) + 3)]);
   },
 });
@@ -86,7 +113,16 @@ dash.draw('window-label', (el) => {
 // Stacked panels with interval shading, ICME lane, detector strip and a hover readout.
 dash.draw('detail', {
   mount(el) {
-    const wrap = d3.select(el).append('div').style('position', 'relative');
+    const wrap = d3.select(el).append('div').style('position', 'relative').attr('tabindex', 0)
+      .attr('aria-label', 'Solar wind chart. Drag across it to zoom in, double-click to zoom out, arrow keys to move, plus and minus to zoom.')
+      .on('keydown', (ev) => {
+        const len = X.t1 - X.t0, c = (X.t0 + X.t1) / 2;
+        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') X.setWindow(X.t0 + (ev.key === 'ArrowLeft' ? -0.25 : 0.25) * len, X.t1 + (ev.key === 'ArrowLeft' ? -0.25 : 0.25) * len);
+        else if (ev.key === '+' || ev.key === '=') X.setWindow(c - len / 4, c + len / 4);
+        else if (ev.key === '-' || ev.key === '_') X.setWindow(c - len, c + len);
+        else return;
+        ev.preventDefault();
+      });
     const svg = wrap.append('svg').attr('role', 'img');
     const tip = wrap.append('div').attr('class', 'sw-tip').style('display', 'none');
     return { wrap, svg, tip };
@@ -119,8 +155,10 @@ dash.draw('detail', {
     const lane = svg.append('g').attr('data-source', 'icme');
     (X.icmes() || []).filter((d) => d.e > X.t0 && d.d < X.t1).forEach((d) => {
       const xa = x(Math.max(d.d, X.t0)), xb = x(Math.min(Math.max(d.s, X.t0), X.t1)), xc = x(Math.min(d.e, X.t1));
-      if (xb > xa) lane.append('rect').attr('x', xa).attr('y', laneY).attr('width', xb - xa).attr('height', laneH).style('fill', 'var(--color-fg)').style('fill-opacity', 0.18);
-      if (xc > xb) lane.append('rect').attr('x', xb).attr('y', laneY).attr('width', xc - xb).attr('height', laneH).style('fill', 'var(--color-fg)').style('fill-opacity', 0.5);
+      if (xb > xa) lane.append('rect').attr('x', xa).attr('y', laneY).attr('width', xb - xa).attr('height', laneH).attr('rx', 2).style('fill', X.classColor('ICME sheath')).style('fill-opacity', 0.75)
+        .append('title').text('ICME sheath (shock to ICME start)');
+      if (xc > xb) lane.append('rect').attr('x', xb).attr('y', laneY).attr('width', xc - xb).attr('height', laneH).attr('rx', 2).style('fill', X.classColor('ICME ejecta')).style('fill-opacity', 0.85)
+        .append('title').text('ICME ejecta');
     });
 
     // Detected intervals of the chosen detector
@@ -156,14 +194,21 @@ dash.draw('detail', {
         lastLabel = y(v);
         g.append('text').attr('x', W - mr - 2).attr('y', y(v) + 11).attr('text-anchor', 'end').text(`${v} nT`);
       });
-      g.append('path').datum(idx)
-        .attr('d', d3.line().defined((j) => !isNaN(s[p.k][j]) && (!p.log || s[p.k][j] > 0)).x((j) => x(s.t[j])).y((j) => y(s[p.k][j])))
-        .style('fill', 'none').style('stroke', 'var(--color-fg)').style('stroke-width', 1.2);
+      const ok = (j) => !isNaN(s[p.k][j]) && (!p.log || s[p.k][j] > 0);
+      if (p.area || p.signed) {
+        const base = p.signed ? y(0) : top + ph;
+        g.append('path').datum(idx)
+          .attr('d', d3.area().defined(ok).x((j) => x(s.t[j])).y0(base).y1((j) => (p.signed ? y(Math.min(0, s[p.k][j])) : y(s[p.k][j]))))
+          .style('fill', p.color).style('fill-opacity', 0.14);
+      }
+      g.append('path').datum(idx).attr('class', 'sw-line').attr('pathLength', 1)
+        .attr('d', d3.line().defined(ok).x((j) => x(s.t[j])).y((j) => y(s[p.k][j])))
+        .style('fill', 'none').style('stroke', p.color).style('stroke-width', 1.4).style('stroke-linejoin', 'round');
       g.append('g').attr('transform', `translate(${ml},0)`)
         .call(p.log ? d3.axisLeft(y).tickValues([1e3, 1e4, 1e5, 1e6, 1e7].filter((v) => v >= y.domain()[0] && v <= y.domain()[1])).tickFormat(d3.format('.0s'))
           : d3.axisLeft(y).ticks(3)).call((a) => a.select('.domain').remove());
       g.append('text').attr('x', ml + 6).attr('y', top + 12).text(p.label)
-        .style('fill', 'var(--color-fg)').style('paint-order', 'stroke').style('stroke', 'var(--color-panel)').style('stroke-width', 3);
+        .style('fill', p.color).style('font-weight', 600).style('paint-order', 'stroke').style('stroke', 'var(--color-panel)').style('stroke-width', 3);
       return y;
     });
 
@@ -172,7 +217,7 @@ dash.draw('detail', {
     STRIP.forEach((meth, k) => {
       const yy = stripY + k * rowH, bit = X.BIT[meth], on = meth === X.method;
       strip.append('text').attr('x', ml - 6).attr('y', yy + 9).attr('text-anchor', 'end').text(X.SHORT[meth])
-        .style('fill', on ? 'var(--color-fg)' : null).style('font-weight', on ? 600 : null);
+        .style('fill', on ? stripColor(meth) : null).style('font-weight', on ? 600 : null);
       strip.append('rect').attr('x', ml).attr('y', yy + 1).attr('width', W - mr - ml).attr('height', rowH - 2).style('fill', 'var(--cds-chart-grid)').style('fill-opacity', 0.35);
       let run = -1;
       for (let j = i0; j <= i1; j++) {
@@ -181,26 +226,47 @@ dash.draw('detail', {
         if (!flagged && run >= 0) {
           const a = x(s.t[run]), b = x(Math.min(s.t[j - 1] + 3600e3, X.t1));
           strip.append('rect').attr('x', a).attr('y', yy + 1).attr('width', Math.max(1, b - a)).attr('height', rowH - 2)
-            .style('fill', on ? 'var(--color-fg)' : 'var(--cds-chart-muted)');
+            .attr('rx', 1.5).style('fill', stripColor(meth)).style('fill-opacity', on ? 1 : 0.55);
           run = -1;
         }
       }
     });
 
-    const span = X.t1 - X.t0;
-    const tickFmt = span <= 2 * X.DAY ? d3.utcFormat('%-d %b %H:00') : span <= 120 * X.DAY ? d3.utcFormat('%-d %b') : d3.utcFormat('%b %Y');
-    svg.append('g').attr('transform', `translate(0,${axisY})`)
-      .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - ml) / 95))).tickFormat(tickFmt).tickSizeOuter(0));
+    svg.append('g').attr('transform', `translate(0,${axisY})`).call(timeAxis(x, W - ml - mr).tickSizeOuter(0));
 
     // Hover readout
     const cross = svg.append('line').attr('y1', laneY).attr('y2', axisY).style('stroke', 'var(--color-fg-muted)').style('display', 'none');
     const dots = svg.append('g').style('display', 'none');
-    PANELS.forEach(() => dots.append('circle').attr('r', 3).style('fill', 'var(--color-fg)'));
+    PANELS.forEach((p) => dots.append('circle').attr('r', 3.5).style('fill', p.color).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5));
+    const sel = svg.append('rect').attr('y', laneY).attr('height', axisY - laneY).style('display', 'none')
+      .style('fill', 'var(--sw-accent, var(--color-fg))').style('fill-opacity', 0.15).style('stroke', 'var(--sw-accent, var(--color-fg))').style('stroke-dasharray', '4 3');
+    const clampX = (v) => Math.max(ml, Math.min(W - mr, v));
+    let dragFrom = null;
     svg.append('rect').attr('x', ml).attr('y', laneY).attr('width', W - mr - ml).attr('height', axisY - laneY)
       .style('fill', 'transparent').style('cursor', 'crosshair')
       .on('pointerleave', () => { cross.style('display', 'none'); dots.style('display', 'none'); m.tip.style('display', 'none'); })
+      .on('pointerdown', (ev) => {
+        if (ev.pointerType === 'touch') return;
+        dragFrom = clampX(d3.pointer(ev, svg.node())[0]);
+        ev.currentTarget.setPointerCapture(ev.pointerId);
+      })
+      .on('pointerup', (ev) => {
+        if (dragFrom === null) return;
+        const to = clampX(d3.pointer(ev, svg.node())[0]), a = Math.min(dragFrom, to), b = Math.max(dragFrom, to);
+        dragFrom = null;
+        sel.style('display', 'none');
+        if (b - a > 6) X.setWindow(+x.invert(a), +x.invert(b));
+      })
+      .on('dblclick', () => {
+        const len = X.t1 - X.t0, c = (X.t0 + X.t1) / 2;
+        X.setWindow(c - len, c + len);
+      })
       .on('pointermove', (ev) => {
         const [px, py] = d3.pointer(ev, svg.node());
+        if (dragFrom !== null) {
+          const to = clampX(px);
+          sel.style('display', null).attr('x', Math.min(dragFrom, to)).attr('width', Math.abs(to - dragFrom));
+        }
         const t = +x.invert(px);
         let j = d3.bisectLeft(s.t, t);
         if (j > 0 && (j >= s.n || t - s.t[j - 1] < s.t[j] - t)) j -= 1;
@@ -217,10 +283,18 @@ dash.draw('detail', {
         PANELS.forEach((p) => {
           const v = s[p.k][j];
           const line = m.tip.append('div');
+          line.append('span').attr('class', 'sw-dot').style('background', p.color);
           line.append('span').attr('class', 'sw-muted').text(`${p.label.split(' (')[0]} `);
           line.append('span').text(isNaN(v) ? 'no data' : `${p.fmt(v)} ${p.unit}`);
         });
         m.tip.append('div').attr('class', 'sw-muted').text(flagged.length ? `Flagged by ${flagged.join(', ')}` : 'Not flagged');
+        const hit = inWindow(methodIntervals()).find((d) => s.t[j] >= d.s && s.t[j] < d.e);
+        if (hit) {
+          const line = m.tip.append('div').style('margin-top', '4px');
+          line.append('span').attr('class', 'sw-dot').style('background', X.classColor(hit.row.class));
+          line.append('b').text(hit.row.class || 'Detected interval');
+          m.tip.append('div').attr('class', 'sw-muted').text(`${hit.row.duration_h} h · min Dst ${d3.format('.0f')(+hit.row.Dst_min)} nT`);
+        }
         m.tip.style('display', null);
         const tw = m.tip.node().offsetWidth, th = m.tip.node().offsetHeight;
         const scale = el.clientWidth / W;
@@ -297,4 +371,33 @@ document.querySelectorAll('.sw-btn[data-shift]').forEach((b) => b.addEventListen
   const len = X.t1 - X.t0, d = (+b.dataset.shift * len) / 2;
   X.setWindow(X.t0 + d, X.t1 + d);
 }));
+
+// Storm tour: steps through the strongest consensus events, one every few seconds.
+let tour = null;
+function setTourButton(b) {
+  b.setAttribute('aria-pressed', String(!!tour));
+  b.querySelectorAll('[data-tour]').forEach((s) => (s.hidden = (s.dataset.tour === 'on') !== !!tour));
+}
+function stopTour() {
+  if (!tour) return;
+  clearInterval(tour.timer);
+  tour = null;
+  document.querySelectorAll('#sw-tour').forEach(setTourButton);
+}
+document.querySelectorAll('#sw-tour').forEach((b) => b.addEventListener('click', () => {
+  if (tour) return stopTour();
+  const list = (X.intervals() || []).filter((d) => d.row.method === 'consensus' && d.row.Dst_min !== null)
+    .sort((a, c) => +a.row.Dst_min - +c.row.Dst_min).slice(0, 10).sort((a, c) => a.s - c.s);
+  if (!list.length) return;
+  let k = 0;
+  const step = () => {
+    const d = list[k % list.length];
+    X.setWindow(d.s - 2 * X.DAY, d.e + 3 * X.DAY);
+    k += 1;
+  };
+  tour = { timer: setInterval(step, 4500) };
+  setTourButton(b);
+  step();
+}));
+document.querySelectorAll('.sw-btn[data-days], .sw-btn[data-shift], .sw-tab, #sw-method').forEach((el) => el.addEventListener('click', stopTour));
 X.syncButtons();

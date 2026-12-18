@@ -114,6 +114,7 @@
         <button class="sw-btn" data-days="30">30 d</button>
         <button class="sw-btn" data-shift="1" aria-label="Later">▶</button>
       </div>
+      <button class="sw-btn sw-tour" id="sw-tour" aria-pressed="false"><span data-tour="off">▶ Tour the storms</span><span data-tour="on" hidden>■ Stop the tour</span></button>
     </div>
 
     <div class="sw-card" id="overview-card" data-embeddable>
@@ -134,7 +135,7 @@
         <span><span class="sw-sw" data-cls=""></span>Not classified (S1, S2, LOF, EE)</span>
       </div>
       <div class="sw-chart sw-detail dash-skeleton" data-draw="detail" data-source="hourly intervals icme"></div>
-      <p class="sw-note">Shading: intervals found by the chosen detector. Top lane: Richardson &amp; Cane ICMEs (light = sheath, dark = ejecta). Bottom strip: hours each detector flags at its best setting. Point at the chart to read values.</p>
+      <p class="sw-note">Shading: intervals found by the chosen detector. Top lane: Richardson &amp; Cane ICMEs (light = sheath, dark = ejecta). Bottom strip: hours each detector flags at its best setting. Point at the chart to read values; drag across it to zoom in, double-click to zoom out, or use the arrow keys and + / −.</p>
     </div>
 
     <div class="sw-card" id="inview-card">
